@@ -2,6 +2,55 @@ Development  Starting a New Project
 
 This is the canonical sequence for starting every new Python project. Each step must complete before the next begins. Do not skip or reorder steps.
 
+Most of the steps use five personal Claude Code skills kept in ~/.claude/skills: program_design, bootstrap, requirements, code_review, and hme. This section gives the steps in order, and for each one explains what the skill reads and writes, why the step sits where it does, and where it pays to stop and explore something you do not understand yet.
+
+
+WHERE THIS RUNS
+
+The skills only exist in Claude Code, which means the Linux machine. The Windows machine is a different world: no Claude, no POSIX shell tools beyond git-bash, ChatGPT through the web and Gemini through the API, Notepad++ for editing. tasks.py is the part of the kit built for that world; it needs nothing but Python, so it runs the same on both machines.
+
+The skills and tasks.py are separate efforts on purpose. Where the skills cannot follow, the files they produce still can. program_design.txt and the requirements files are plain text with fixed section titles, so the same questions can be worked through by hand on Windows if a project lives there.
+
+
+THE FIVE SKILLS IN ONE PLACE
+
+PROGRAM_DESIGN runs once per project. It reads nothing. It writes docs/program_design.txt.
+
+BOOTSTRAP runs once per project. It reads docs/program_design.txt. It writes one test and one stub.
+
+REQUIREMENTS runs once per feature. It reads docs/program_design.txt. It writes docs/requirements/<feature>.txt, ending in TDD HANDOFF NOTES.
+
+CODE_REVIEW runs at the end of every feature. It reads the code and runs the tool gate. It writes nothing to the project.
+
+HME runs any time. It reads the current project to ground its answer. It writes ~/.claude/hme/<topic>.txt, outside the project, and adds to that file each time the topic comes up again.
+
+
+THE FILES ARE THE HANDOFF
+
+The skills do not talk to each other. They pass work along through files. That means you can stop at any point, close the session, and pick up later without losing anything.
+
+    project-init.zip (scaffold)
+        |
+    /init                    writes  CLAUDE.md
+        |
+    /program_design          writes  docs/program_design.txt
+        |
+    /bootstrap               reads   docs/program_design.txt
+        |                    writes  first test + stub
+        |
+        +--> /requirements <feature>   reads  docs/program_design.txt
+        |        |                     writes docs/requirements/<feature>.txt
+        |        |
+        |    TDD loop                  reads  TDD HANDOFF NOTES
+        |        |
+        |    /code_review              reads  the code
+        |        |
+        +--- commit, next feature
+
+    /hme <topic>   any time   writes ~/.claude/hme/<topic>.txt
+
+program_design.txt is the boundary. Every requirements session starts by reading it, so a feature that does not fit the stated users or constraints gets noticed early. If the program changes, change that file first, then run /requirements again.
+
 
 STEP 1  CREATE DIRECTORY AND REPOSITORY
 
@@ -29,9 +78,11 @@ The empty commit establishes the repository timeline before any files exist. Add
 
 STEP 2  RUN THE SCAFFOLDING SCRIPT
 
-Unpack research/project-init.zip into the project root and run the scaffolding script. The scaffolding creates the standard directory layout (bin/, project_name/, test/unit/, test/integration/, test/robot/, docs/adr/, docs/templates/), placeholder files, and the initial requirements.txt, requirements_dev.txt, tasks.py, pyproject.toml, and docs/PRE_FLIGHT_QUESTIONNAIRE.txt.
+Unpack research/project-init.zip into the project root and follow its _KIT_README.txt: rename the {{project_name}} package directory, find-and-replace the name placeholders, delete the kit README, then run python tasks.py init. The scaffolding creates the standard directory layout (bin/, project_name/, test/unit/, test/integration/, test/robot/, docs/adr/, docs/templates/), placeholder files, and the initial requirements.txt, requirements_dev.txt, tasks.py, pyproject.toml, and docs/PRE_FLIGHT_QUESTIONNAIRE.txt.
 
-Fill out docs/PRE_FLIGHT_QUESTIONNAIRE.txt immediately after scaffolding. It captures target Python version, deployment target (CLI, Azure Functions, or other), security sensitivity level, expected lifecycle, and who besides the author will run the code. Answers inform every decision that follows.
+Fill out docs/PRE_FLIGHT_QUESTIONNAIRE.txt immediately after scaffolding, saving the answers as docs/PRE_FLIGHT_ANSWERS.txt. It captures target Python version, deployment target (CLI, Azure Functions, or other), security sensitivity level, expected lifecycle, and who besides the author will run the code. Answers inform every decision that follows, and they feed straight into program_design in step 4.
+
+WHY HERE: the kit comes before any thinking about the program because it carries decisions that are already settled (layout, tooling, compliance docs). Settled decisions should not be re-made per project.
 
 Stage and commit the scaffolding output before moving to the next step:
 
@@ -53,9 +104,21 @@ Review the generated CLAUDE.md and correct anything that does not match the proj
 
 STEP 4  RUN /program_design
 
-Run the /program_design skill before writing any code. This is a one-time design session that establishes who the program is for, how it is invoked, what polished output looks like, how it is delivered, technology choices, MVP definition, and success criteria. The session produces docs/program_design.txt, which all subsequent /requirements sessions read for context.
+Run the /program_design skill before writing any code. This is a one-time design session that establishes what the program is, who it is for, and what done looks like.
 
-    /program_design
+    /program_design project_name
+
+WHAT HAPPENS: Claude creates docs/program_design.txt with empty sections, then walks four phases. Phase 1 is PROBLEM STATEMENT and INTENDED USERS. Phase 2 is INVOCATION and OUTPUT AND DELIVERY. Phase 3 is TECHNOLOGY CHOICES and ASSUMPTIONS AND CONSTRAINTS. Phase 4 is MVP DEFINITION and SUCCESS CRITERIA. Anything left unsettled goes into OPEN QUESTIONS.
+
+You write each section in the file; Claude re-reads the file and asks questions that probe for gaps. "Someone on my team" will get pushed back on until it becomes something like "a junior analyst running this from the command line on Windows 11." The file is the artifact, not the chat.
+
+If docs/PRE_FLIGHT_ANSWERS.txt exists, program_design reads it first and uses those answers as the starting draft for the sections they overlap, so you confirm or refine instead of answering the same question twice. You still write the sections.
+
+WHY HERE: this is where "only works on my machine with me doing stuff" gets caught, before there is any code to defend. A program that cannot be described clearly cannot be built cleanly.
+
+WHEN TO DETOUR: Phase 3. If you are about to write down a platform or library you have not used, explore it before you commit to it in writing.
+
+    /hme apprentice azure functions python
 
 Do not proceed until docs/program_design.txt exists and the MVP scope is clear. Commit:
 
@@ -65,11 +128,19 @@ Do not proceed until docs/program_design.txt exists and the MVP scope is clear. 
 
 STEP 5  RUN /bootstrap
 
-Run the /bootstrap skill after program design and before any further requirements work. Bootstrap reads program_design.txt, writes the single bare-bones first test and importable stub, and confirms the test suite transitions from ImportError to green. This overcomes the blank-screen problem and gives /requirements a concrete foundation to build on.
+Run the /bootstrap skill after program design and before any further requirements work.
 
     /bootstrap
 
-The expected result is one failing test that fails for the right reason (ImportError or AttributeError means the code does not exist yet, which is the correct TDD starting state), followed by a minimal stub that makes that one test pass. Commit:
+WHAT HAPPENS: Claude reads program_design.txt and reports three things: the program name, the main entry point (class, function, or script main), and any constraints that affect module structure. It proposes the simplest importable target and waits for you to confirm. Then it writes one test, runs it to show the ImportError, writes the smallest stub that satisfies the import, and runs it again to show green. It writes no feature logic and stops there.
+
+The expected result is one test that fails for the right reason (ImportError or AttributeError means the code does not exist yet, which is the correct TDD starting state), followed by a minimal stub that makes that one test pass.
+
+LAYOUT: bootstrap follows the kit. The test goes in test/unit/test_<module>.py and the stub goes in a new module inside the package, such as project_name/project_name.py. It leaves the kit's own files (bin/, config.py, logging_setup.py, pipeline.py, test_config.py) alone. If the project was not scaffolded from the kit, bootstrap asks where things go instead of guessing.
+
+WHY HERE: the blank screen is the enemy of starting. The kit already ships a passing test_config.py, so the suite is not empty, but bootstrap gives the first test of your own entry point. That is the beachhead requirements builds on.
+
+Commit:
 
     git add test/ project_name/
     git commit -m "Bootstrap: first passing test and stub"
@@ -77,19 +148,37 @@ The expected result is one failing test that fails for the right reason (ImportE
 
 STEP 6  RUN /requirements
 
-Run the /requirements skill to capture behaviors before writing implementation. The session walks through BDD behavior capture, failure mode analysis, DDD domain modeling, and Planguage quality thresholds. It produces a living requirements file that is updated throughout the project.
+Run the /requirements skill to capture one feature's behavior before writing implementation. Run it again for every feature after.
 
-    /requirements
+    /requirements feature name
 
-Requirements are written as user stories and acceptance criteria, not implementation notes. Each behavior becomes one or more tests before any implementation is written. Do not leave the /requirements session until the next behavior to implement is clear. Commit the requirements file:
+WHAT HAPPENS: Claude reads program_design.txt and summarizes it, asks for a one or two sentence description of the feature, asks whether it traces to a Statement of Work item, and creates docs/requirements/<feature_name>.txt. Then five phases, each one written by you in the file and reviewed by Claude:
+
+    PHASE 0  CONTEXT: who uses it, assumptions and constraints, interfaces in and out
+    PHASE 1  BEHAVIOR: Given/When/Then scenarios, happy path first
+    PHASE 2  FAILURE MODES: boundary conditions, invalid input, illegal state
+             transitions, how failure appears
+    PHASE 3  DOMAIN: key nouns and verbs, and the terms that must mean the same
+             thing in requirements, tests, and code
+    PHASE 4  PLANGUAGE: Tag, Meter, Scale, Must, Wish for the qualities that apply
+
+At the end of Phase 1, Claude asks you to check the codebase for something that already does this, and waits for your answer. At the end, Claude writes TDD HANDOFF NOTES: test cases named in the domain language, tests from the failure modes, acceptance criteria from the Must levels, and your answer to "how will you know this works in the real environment, not just in tests?" Then it asks whether you want to write the tests or have it write them.
+
+WHY HERE: each behavior becomes one or more tests before any implementation is written. The requirements file is the record of the feature's thinking, and when something fails later, the test names in the handoff notes point back to the behavior it belongs to.
+
+WHEN TO DETOUR: Phase 2. If you cannot think of how something fails, you probably do not know how it works yet. Exploring the underlying piece turns up failure modes you would not have guessed.
+
+    /hme journeyman sqlite locking
+
+Do not leave the session until the next behavior to implement is clear. Commit the requirements file:
 
     git add docs/
-    git commit -m "Add initial requirements"
+    git commit -m "Add requirements: feature name"
 
 
 STEP 7  TDD LOOP
 
-With requirements in place, enter the TDD loop. Repeat this cycle for every behavior until the MVP is complete.
+With requirements in place, enter the TDD loop. Work from the TDD HANDOFF NOTES, one behavior at a time.
 
 Write the test first. The test must fail before any implementation is written. A test that passes immediately without implementation is not a test; it is a tautology.
 
@@ -107,4 +196,91 @@ Commit each green loop:
 
     git commit -m "Implement behavior: description of what was built"
 
-Return to /requirements when the current behavior is complete and the next behavior needs to be defined.
+WHEN TO DETOUR: when Claude wrote code you cannot explain line by line. hme scans the project first, so you can point it at your own module instead of a technology. If you cannot explain it, you cannot hand it off.
+
+    /hme journeyman the pipeline module in this project
+
+
+STEP 8  RUN /code_review
+
+When all the behaviors for the feature are green, run the tool gate before the feature is called done.
+
+    /code_review
+
+WHAT HAPPENS: Claude runs, in order and stopping at the first hard failure: dependency install, unittest, black at 79, coverage (80 percent or higher), bandit (score 80 percent or higher), pylint, and flake8. It ends with a pass/fail table.
+
+This is the Linux and Claude side of the gate. python tasks.py check is the portable side and runs the same on Windows. They are separate on purpose, but their numbers agree: both use 80 percent coverage, code_review in the skill and the kit in pyproject.toml (fail_under = 80).
+
+COVERAGE ON A HARD CODEBASE: 80 is the standard, not a wall. On an inherited codebase, or any code that started without tests, 80 may be several steps away. Lower fail_under in pyproject.toml to a floor you can actually hold, write a comment next to it saying why, and raise it as coverage improves. code_review reads that number and says in its summary that it used it. The point is to keep committing small, real improvements to version control instead of holding work back until coverage catches up.
+
+NAME NOTE: Claude Code also has a built-in /code-review, with a hyphen, which reads the diff for logic bugs. The personal skill is /code_review, with an underscore, and runs tools. They do different jobs and the names are one character apart. Both are worth running.
+
+WHEN TO DETOUR: when the gate fails on a finding you do not understand. Explore the finding instead of silencing it.
+
+    /hme journeyman bandit B602 subprocess with shell=True
+
+Then return to step 6 for the next feature.
+
+
+EXPLORING WHAT YOU DO NOT UNDERSTAND
+
+The other skills assume you know what you are building. hme is for the moments when you do not. The habit is: pause the skill you are in, run /hme, then come back. program_design and requirements keep their state in the file, so coming back costs one sentence: "We were in Phase 2 of requirements for the parser; re-read the file and continue."
+
+Pick the level honestly. apprentice explains the basics; journeyman skips them and covers tradeoffs and common mistakes; master covers edge cases and internals. Starting low and moving up is cheaper than starting high and getting lost.
+
+hme is also the right first move before running /requirements against someone else's codebase. Explore the area you are about to change, then do the Phase 1 codebase check with real understanding.
+
+The two kinds of files do different jobs. Project files (program_design.txt, requirements) record decisions about this program. hme files record what you understand, and they come with you to the next project.
+
+
+A SHORT WORKED PASS
+
+A small example, to show the order in practice. The program is a command line tool that summarizes a day's syslog into a one-page plain text report for an on-call engineer.
+
+1. Create the repo, unpack the kit, rename the package to logsum, fill in the pre-flight answers, commit, run /init.
+
+2. /program_design logsum. INTENDED USERS turns into "the on-call engineer on a RHEL 9 jump host, no internet." That one sentence rules out any dependency not already in the wheelhouse. MVP comes down to "count errors by service, list the top ten messages." Charts and email go to OUT of scope.
+
+3. Before finishing TECHNOLOGY CHOICES, a detour: /hme journeyman journalctl json output. That shows journalctl can emit JSON, which changes INVOCATION from "point at /var/log/messages" to "pipe journalctl -o json into logsum." Back to program_design to update the file.
+
+4. /bootstrap. One test imports the entry point, one stub makes it pass. Green.
+
+5. /requirements count errors by service. Phase 2 turns up a failure mode nobody wrote down: a log line with no service field. That becomes a test. Phase 4 sets a Planguage Must for run time on a full day's log.
+
+6. TDD loop from the handoff notes. Then /code_review. Bandit flags a subprocess call built as a string with shell=True; /hme on that finding shows the fix is to pass a list instead. Fix, re-run, green, commit.
+
+7. /requirements top ten messages. Same loop.
+
+At no point did any skill need to know about the others. The files carried everything.
+
+
+ARE MORE SKILLS NEEDED
+
+Not right now. The loop from empty directory to finished feature is covered, and hme covers the "I do not understand this" moments at any point in it. The rough spots found on 2026-11-30 were seams between the existing pieces (the bootstrap layout, the coverage number, the pre-flight overlap), not missing pieces, and those were fixed in the existing skills.
+
+Two candidates were considered and set aside on 2026-11-30:
+
+- A scaffold skill. The kit's _KIT_README.txt is a handful of steps and step 2 covers them. A skill would save a few minutes once per project.
+
+- A close-out skill to run after code_review. The commit at the end of step 7 already does this job.
+
+Revisit after building one real program end to end with the current set. If the same step gets skipped or fumbled each time, that step has earned a skill.
+
+
+Resources:
+
+Skill definitions
+    ~/.claude/skills/program_design/SKILL.md
+    ~/.claude/skills/bootstrap/SKILL.md
+    ~/.claude/skills/requirements/SKILL.md
+    ~/.claude/skills/code_review/SKILL.md
+    ~/.claude/skills/hme/SKILL.md
+
+Related sections
+    sections/development__style_guide.txt
+
+Starter kit
+    research/project-init.zip
+
+Claude Code skills documentation
+https://code.claude.com/docs/en/skills

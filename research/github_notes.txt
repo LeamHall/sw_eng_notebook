@@ -1,0 +1,56 @@
+GITHUB NOTES
+
+Started 2026-11-01. Running working notes on GitHub tasks that git alone does not cover. Add new sections as they come up.
+
+
+CHECKING WHETHER A REPO IS PUBLIC OR PRIVATE
+
+Git itself cannot answer this. Public or private is a setting stored on GitHub, and git only knows the remote URL. You need either the GitHub CLI (gh) or the GitHub API.
+
+With gh, from inside the repo:
+
+    gh repo view --json visibility -q .visibility
+
+This prints PUBLIC, PRIVATE, or INTERNAL. INTERNAL only applies to repos owned by an organization on GitHub Enterprise.
+
+With gh, for a repo you are not inside, name it:
+
+    gh repo view LeamHall/admin_tools --json visibility -q .visibility
+
+Without gh, ask the API with no login:
+
+    curl -s -o /dev/null -w "%{http_code}\n" https://api.github.com/repos/LeamHall/admin_tools
+
+A 200 means the repo is public. A 404 means it is private or does not exist. GitHub returns 404 for private repos on purpose, so that people who are not logged in cannot tell a private repo from a missing one. The unauthenticated API allows about 60 requests per hour per IP address, which is fine for occasional checks.
+
+To check every repo you own at once:
+
+    gh repo list LeamHall --limit 200 --json name,visibility -q '.[] | "\(.visibility)  \(.name)"'
+
+
+DELETING A REMOTE BRANCH, AND WHY IT MAY SEEM TO STILL BE THERE
+
+To delete a branch on GitHub:
+
+    git push origin --delete repo_list
+
+This removes the branch on the server. Afterward, git branch -a may still list remotes/origin/repo_list. That entry is not on GitHub. It is a remote tracking ref, a local record of what origin looked like at the last fetch. Git does not remove these on its own when a branch is deleted elsewhere, whether by you, by someone else, or by the GitHub web page after a pull request is merged.
+
+To see what the server actually has, ignoring local records:
+
+    git ls-remote --heads origin
+
+To remove stale remote tracking refs, either of these works:
+
+    git fetch --prune
+    git remote prune origin
+
+The first fetches and cleans up in one step. The second only cleans up. To make every fetch prune automatically:
+
+    git config --global fetch.prune true
+
+Pruning only touches the remotes/origin/ records. It never deletes your local branches. A local branch with the same name, if you had one, would need its own delete:
+
+    git branch -d repo_list
+
+Use -d rather than -D. The lowercase form refuses to delete a branch whose work is not merged, which is a useful safety check.

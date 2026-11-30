@@ -1,0 +1,38 @@
+Python Exceptions
+
+
+Subclass the built-in exception that already means the same thing
+
+When writing a custom exception, subclass the built-in exception with the same meaning (IndexError, KeyError, ValueError) rather than plain Exception. Code that expects the built-in error keeps working, and the custom name and message add detail on top.
+
+The sequence protocol shows why. A class with __getitem__ but no __iter__ can still be used in a for loop. Python calls obj[0], obj[1], obj[2], and so on, and stops at the first IndexError. The in operator walks the items the same way.
+
+    class NoLotNumber(IndexError):
+        pass
+
+    class CargoHold:
+        def __getitem__(self, index):
+            try:
+                return self.lots[index]
+            except IndexError:
+                raise NoLotNumber("No lot numbered {}".format(index)) from None
+
+Because NoLotNumber is an IndexError, "for lot in hold:" stops cleanly after the last lot. If NoLotNumber subclassed Exception instead, the loop would not see its stop signal and would crash with NoLotNumber after the last lot. A test for "x in hold" where x is not in the hold would fail the same way.
+
+The "from None" stops the traceback from showing the original IndexError followed by "During handling of the above exception, another exception occurred." Use it when swapping one exception for another on purpose. Use "except IndexError as err:" with "raise ... from err" to keep the original linked in the traceback.
+
+A test that runs a real for loop over the object, not one that indexes by hand, is what catches a base class change that breaks iteration:
+
+    def test_for_loop(self):
+        self.assertEqual([lot.size for lot in self.ch], [1, 2, 3])
+
+Source: maple, Star Merchant CargoHold, Fluent Python Exercise 6.
+
+
+Resources:
+
+Fluent Python, 2nd ed., Luciano Ramalho. Chapter 13, the section on how Python digs sequences.
+
+https://docs.python.org/3/library/exceptions.html
+
+https://docs.python.org/3/library/functions.html#iter
