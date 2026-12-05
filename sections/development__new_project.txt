@@ -14,7 +14,7 @@ The skills and tasks.py are separate efforts on purpose. Where the skills cannot
 
 THE FIVE SKILLS IN ONE PLACE
 
-PROGRAM_DESIGN runs once per project. It reads docs/ideas.txt if it exists. It writes docs/program_design.txt.
+PROGRAM_DESIGN runs once per project, and again when the program changes. It reads docs/ideas.txt if it exists. It writes or revises docs/program_design.txt.
 
 BOOTSTRAP runs once per project. It reads docs/program_design.txt. It writes one test and one stub.
 
@@ -50,7 +50,7 @@ The skills do not talk to each other. They pass work along through files. That m
 
     /hme <topic>   any time   writes ~/.claude/hme/<topic>.txt
 
-program_design.txt is the boundary. Every requirements session starts by reading it, so a feature that does not fit the stated users or constraints gets noticed early. If the program changes, change that file first, then run /requirements again.
+program_design.txt is the boundary. Every requirements session starts by reading it, so a feature that does not fit the stated users or constraints gets noticed early. If the program changes, change that file first, then run /requirements again. CHANGING AN EXISTING PROGRAM, below, covers how.
 
 
 STEP 1  MAP YOUR IDEAS
@@ -232,6 +232,28 @@ Pick the level honestly. apprentice explains the basics; journeyman skips them a
 hme is also the right first move before running /requirements against someone else's codebase. Explore the area you are about to change, then do the Phase 1 codebase check with real understanding.
 
 The two kinds of files do different jobs. Project files (program_design.txt, requirements) record decisions about this program. hme files record what you understand, and they come with you to the next project.
+
+
+CHANGING AN EXISTING PROGRAM
+
+The steps above start from an empty directory. Most work starts from a program that already exists, either one with a design file that needs to change or grow, or an older one that never had a design file. program_design handles both. It looks at the project first and tells you which mode it is in.
+
+NEW IDEAS FIRST: the same as step 1. Add a dated heading at the end of docs/ideas.txt and write underneath it the same loose way as before. Keep the older blocks; they show where the program started and how it got here. program_design treats the newest block as the current thinking.
+
+    2026-12-05
+    want this to run on the Windows box too
+    maybe a weekly rollup, not just daily?
+
+REVISE MODE, when docs/program_design.txt exists: Claude reads the design, the newest ideas, and the requirements files, then asks what is changing and why. It names the sections the change touches and the ones it ripples into. A change to INTENDED USERS usually reaches INVOCATION, TECHNOLOGY CHOICES, and MVP DEFINITION. You revise only those sections. If the MVP has shipped, MVP DEFINITION becomes the next version's scope. Claude adds one dated line to a REVISIONS section at the bottom saying what changed and why, so the printed file explains itself without git. At the end it lists any requirements files that may no longer match the design. It does not edit them.
+
+EXISTING CODE MODE, when there is code but no design file: Claude reads docs/ideas.txt, the README, CLAUDE.md, and the entry points. It tells you what the code does today and, separately, what the ideas say, whether that is the original concept or changes you want, and where the two differ. Then you write the sections to describe the program as it actually is. Wanted changes go into OPEN QUESTIONS for a REVISE pass afterward. Keeping "what it is" apart from "what I want" in the first pass is what makes the file worth trusting.
+
+Then run /requirements for each feature the change affects, and the loop continues from step 6. Commit the revised design on its own first:
+
+    git add docs/ideas.txt docs/program_design.txt
+    git commit -m "Revise program design: what changed"
+
+WHY THIS WAY: the design file is only useful if it stays true. A design that describes the program as it was two versions ago is worse than none, because requirements sessions will check new features against the wrong boundary.
 
 
 A SHORT WORKED PASS
