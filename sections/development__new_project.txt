@@ -7,14 +7,14 @@ Most of the steps use five personal Claude Code skills kept in ~/.claude/skills:
 
 WHERE THIS RUNS
 
-The skills only exist in Claude Code, which means the Linux machine. The Windows machine is a different world: no Claude, no POSIX shell tools beyond git-bash, ChatGPT through the web and Gemini through the API, Notepad++ for editing. tasks.py is the part of the kit built for that world; it needs nothing but Python, so it runs the same on both machines.
+The skills only exist in Claude Code, which means the Linux machine. The Windows machine is a different world: no Claude, no POSIX shell tools beyond git-bash, ChatGPT through the web and Gemini through the API, Notepad++ for editing. tasks.py, when a project has one, is built for that world; it needs nothing but Python, so it runs the same on both machines.
 
 The skills and tasks.py are separate efforts on purpose. Where the skills cannot follow, the files they produce still can. program_design.txt and the requirements files are plain text with fixed section titles, so the same questions can be worked through by hand on Windows if a project lives there.
 
 
 THE FIVE SKILLS IN ONE PLACE
 
-PROGRAM_DESIGN runs once per project. It reads nothing. It writes docs/program_design.txt.
+PROGRAM_DESIGN runs once per project. It reads docs/ideas.txt if it exists. It writes docs/program_design.txt.
 
 BOOTSTRAP runs once per project. It reads docs/program_design.txt. It writes one test and one stub.
 
@@ -29,11 +29,12 @@ THE FILES ARE THE HANDOFF
 
 The skills do not talk to each other. They pass work along through files. That means you can stop at any point, close the session, and pick up later without losing anything.
 
-    project-init.zip (scaffold)
+    docs/ideas.txt           written by you, any shape
+        |
+    /program_design          reads   docs/ideas.txt
+        |                    writes  docs/program_design.txt
         |
     /init                    writes  CLAUDE.md
-        |
-    /program_design          writes  docs/program_design.txt
         |
     /bootstrap               reads   docs/program_design.txt
         |                    writes  first test + stub
@@ -52,16 +53,28 @@ The skills do not talk to each other. They pass work along through files. That m
 program_design.txt is the boundary. Every requirements session starts by reading it, so a feature that does not fit the stated users or constraints gets noticed early. If the program changes, change that file first, then run /requirements again.
 
 
-STEP 1  CREATE DIRECTORY AND REPOSITORY
+STEP 1  MAP YOUR IDEAS
 
-Create the project directory and initialize a git repository immediately. Every project starts in version control from day one, even if it is bare and has nothing in it yet.
+Start where the thinking starts. Write down what the program is, who it is for, what it should do, what worries you, and anything else that comes up. No structure is required: lists, fragments, questions, sketches, half-sentences. Paper, a whiteboard, or a text file all work. This is the part of the project that is mostly play, so keep it loose.
 
-    mkdir project_name
+By the end of step 2 the ideas should be in docs/ideas.txt, typed up as plain text. It does not need to be cleaned up first. program_design reads it as raw material, and nothing else edits it, so it stays as a record of where the program started.
+
+WHY HERE: ideas come before forms. Laying out directories or answering a questionnaire before knowing what the program is puts the structure ahead of the thinking.
+
+
+STEP 2  CREATE DIRECTORY AND REPOSITORY
+
+Create the project directory, initialize a git repository, and commit the ideas. Every project starts in version control from day one.
+
+    mkdir -p project_name/docs
     cd project_name
     git init
     git commit --allow-empty -m "Initial commit"
+    (put the ideas in docs/ideas.txt)
+    git add docs/ideas.txt
+    git commit -m "Add initial ideas"
 
-The empty commit establishes the repository timeline before any files exist. Add a .gitignore at minimum before the first real commit:
+The empty commit establishes the repository timeline before any files exist. Add a .gitignore before the first code goes in:
 
     .venv/
     venv/
@@ -75,46 +88,22 @@ The empty commit establishes the repository timeline before any files exist. Add
     wheelhouse/
     .secrets.baseline
 
-
-STEP 2  RUN THE SCAFFOLDING SCRIPT
-
-Unpack research/project-init.zip into the project root and follow its _KIT_README.txt: rename the {{project_name}} package directory, find-and-replace the name placeholders, delete the kit README, then run python tasks.py init. The scaffolding creates the standard directory layout (bin/, project_name/, test/unit/, test/integration/, test/robot/, docs/adr/, docs/templates/), placeholder files, and the initial requirements.txt, requirements_dev.txt, tasks.py, pyproject.toml, and docs/PRE_FLIGHT_QUESTIONNAIRE.txt.
-
-Fill out docs/PRE_FLIGHT_QUESTIONNAIRE.txt immediately after scaffolding, saving the answers as docs/PRE_FLIGHT_ANSWERS.txt. It captures target Python version, deployment target (CLI, Azure Functions, or other), security sensitivity level, expected lifecycle, and who besides the author will run the code. Answers inform every decision that follows, and they feed straight into program_design in step 4.
-
-WHY HERE: the kit comes before any thinking about the program because it carries decisions that are already settled (layout, tooling, compliance docs). Settled decisions should not be re-made per project.
-
-Stage and commit the scaffolding output before moving to the next step:
-
-    git add .gitignore bin/ project_name/ test/ docs/ tasks.py pyproject.toml requirements.txt requirements_dev.txt
-    git commit -m "Scaffold project structure"
+There is no scaffolding step. A scaffolder in ../scaffolder was started on 2026-06-20 and holds only a stub, and unpacking research/project-init.zip by hand is more ceremony than a new project needs. The layout grows from the work instead: bootstrap puts the first test and stub in place, and files like tasks.py and pyproject.toml get added when a step actually needs them. If the scaffolder gets built, it earns a step back here.
 
 
-STEP 3  RUN /init
+STEP 3  RUN /program_design
 
-Run the /init skill to generate CLAUDE.md. This documents the codebase for Claude Code: directory layout, conventions, entry points, and anything non-obvious about the project. CLAUDE.md is the first thing Claude reads in every session, so it must be accurate before any AI-assisted work begins.
-
-    /init
-
-Review the generated CLAUDE.md and correct anything that does not match the project's actual conventions. Commit it:
-
-    git add CLAUDE.md
-    git commit -m "Add CLAUDE.md codebase documentation"
-
-
-STEP 4  RUN /program_design
-
-Run the /program_design skill before writing any code. This is a one-time design session that establishes what the program is, who it is for, and what done looks like.
+Run the /program_design skill before writing any code. This is a one-time design session that turns the ideas into a clear statement of what the program is, who it is for, and what done looks like.
 
     /program_design project_name
 
-WHAT HAPPENS: Claude creates docs/program_design.txt with empty sections, then walks four phases. Phase 1 is PROBLEM STATEMENT and INTENDED USERS. Phase 2 is INVOCATION and OUTPUT AND DELIVERY. Phase 3 is TECHNOLOGY CHOICES and ASSUMPTIONS AND CONSTRAINTS. Phase 4 is MVP DEFINITION and SUCCESS CRITERIA. Anything left unsettled goes into OPEN QUESTIONS.
+WHAT HAPPENS: Claude reads docs/ideas.txt and tells you in a few sentences what it seems to say, and what looks undecided or in tension. It creates docs/program_design.txt with empty sections, then walks four phases. Phase 1 is PROBLEM STATEMENT and INTENDED USERS. Phase 2 is INVOCATION and OUTPUT AND DELIVERY. Phase 3 is TECHNOLOGY CHOICES and ASSUMPTIONS AND CONSTRAINTS. Phase 4 is MVP DEFINITION and SUCCESS CRITERIA. Anything left unsettled goes into OPEN QUESTIONS.
 
-You write each section in the file; Claude re-reads the file and asks questions that probe for gaps. "Someone on my team" will get pushed back on until it becomes something like "a junior analyst running this from the command line on Windows 11." The file is the artifact, not the chat.
+You write each section in the file, using the ideas as your starting draft; Claude re-reads the file and asks questions that probe for gaps. "Someone on my team" will get pushed back on until it becomes something like "a junior analyst running this from the command line on Windows 11." The file is the artifact, not the chat.
 
-If docs/PRE_FLIGHT_ANSWERS.txt exists, program_design reads it first and uses those answers as the starting draft for the sections they overlap, so you confirm or refine instead of answering the same question twice. You still write the sections.
+The pre-flight questionnaire (docs/PRE_FLIGHT_QUESTIONNAIRE.txt in research/project-init.zip) asks the same things program_design does (Python version, deployment target, security sensitivity, lifecycle, who else runs the code), so it is not a separate step here. It is still useful on the Windows side, where there is no skill to walk through the questions. If an older project already has docs/PRE_FLIGHT_ANSWERS.txt, program_design reads that too.
 
-WHY HERE: this is where "only works on my machine with me doing stuff" gets caught, before there is any code to defend. A program that cannot be described clearly cannot be built cleanly.
+WHY HERE: this is where "only works on my machine with me doing stuff" gets caught, before there is any code to defend. A program that cannot be described clearly cannot be built cleanly. It also comes before any directory layout, because TECHNOLOGY CHOICES (CLI, Azure Functions, something else) shapes what the layout should be.
 
 WHEN TO DETOUR: Phase 3. If you are about to write down a platform or library you have not used, explore it before you commit to it in writing.
 
@@ -124,6 +113,18 @@ Do not proceed until docs/program_design.txt exists and the MVP scope is clear. 
 
     git add docs/program_design.txt
     git commit -m "Add program design document"
+
+
+STEP 4  RUN /init
+
+Run the /init skill to generate CLAUDE.md. This documents the codebase for Claude Code: directory layout, conventions, entry points, and anything non-obvious about the project. CLAUDE.md is the first thing Claude reads in every session, so it must be accurate before any AI-assisted work begins. Running it after program_design means it can point at the design document. Run it again once the layout settles, so CLAUDE.md keeps up with the code.
+
+    /init
+
+Review the generated CLAUDE.md and correct anything that does not match the project's actual conventions. Commit it:
+
+    git add CLAUDE.md
+    git commit -m "Add CLAUDE.md codebase documentation"
 
 
 STEP 5  RUN /bootstrap
@@ -136,9 +137,9 @@ WHAT HAPPENS: Claude reads program_design.txt and reports three things: the prog
 
 The expected result is one test that fails for the right reason (ImportError or AttributeError means the code does not exist yet, which is the correct TDD starting state), followed by a minimal stub that makes that one test pass.
 
-LAYOUT: bootstrap follows the kit. The test goes in test/unit/test_<module>.py and the stub goes in a new module inside the package, such as project_name/project_name.py. It leaves the kit's own files (bin/, config.py, logging_setup.py, pipeline.py, test_config.py) alone. If the project was not scaffolded from the kit, bootstrap asks where things go instead of guessing.
+LAYOUT: with no scaffold in place, bootstrap asks where the test and the stub should go instead of guessing. The usual answer is test/unit/test_<module>.py for the test and a module inside the package, such as project_name/project_name.py, for the stub. That answer becomes the layout the rest of the project follows.
 
-WHY HERE: the blank screen is the enemy of starting. The kit already ships a passing test_config.py, so the suite is not empty, but bootstrap gives the first test of your own entry point. That is the beachhead requirements builds on.
+WHY HERE: the blank screen is the enemy of starting. bootstrap gives the first passing test, of your own entry point. That is the beachhead requirements builds on.
 
 Commit:
 
@@ -190,7 +191,7 @@ Write the minimum implementation to make the test pass. Do not write code that i
 
 Run the full test suite. All previously passing tests must still pass. A new passing test plus all prior tests still green means the loop is complete for this behavior.
 
-    python tasks.py check
+    python -m unittest discover -s test
 
 Commit each green loop:
 
@@ -209,9 +210,9 @@ When all the behaviors for the feature are green, run the tool gate before the f
 
 WHAT HAPPENS: Claude runs, in order and stopping at the first hard failure: dependency install, unittest, black at 79, coverage (80 percent or higher), bandit (score 80 percent or higher), pylint, and flake8. It ends with a pass/fail table.
 
-This is the Linux and Claude side of the gate. python tasks.py check is the portable side and runs the same on Windows. They are separate on purpose, but their numbers agree: both use 80 percent coverage, code_review in the skill and the kit in pyproject.toml (fail_under = 80).
+This is the Linux and Claude side of the gate. A project's tasks.py, if it has one, is the portable side and runs the same on Windows. They are separate on purpose, but their numbers should agree: 80 percent coverage, in the skill and in pyproject.toml (fail_under = 80) when a project has one.
 
-COVERAGE ON A HARD CODEBASE: 80 is the standard, not a wall. On an inherited codebase, or any code that started without tests, 80 may be several steps away. Lower fail_under in pyproject.toml to a floor you can actually hold, write a comment next to it saying why, and raise it as coverage improves. code_review reads that number and says in its summary that it used it. The point is to keep committing small, real improvements to version control instead of holding work back until coverage catches up.
+COVERAGE ON A HARD CODEBASE: 80 is the standard, not a wall. On an inherited codebase, or any code that started without tests, 80 may be several steps away. Set fail_under in pyproject.toml to a floor you can actually hold, write a comment next to it saying why, and raise it as coverage improves. code_review reads that number and says in its summary that it used it. The point is to keep committing small, real improvements to version control instead of holding work back until coverage catches up.
 
 NAME NOTE: Claude Code also has a built-in /code-review, with a hyphen, which reads the diff for logic bugs. The personal skill is /code_review, with an underscore, and runs tools. They do different jobs and the names are one character apart. Both are worth running.
 
@@ -237,13 +238,13 @@ A SHORT WORKED PASS
 
 A small example, to show the order in practice. The program is a command line tool that summarizes a day's syslog into a one-page plain text report for an on-call engineer.
 
-1. Create the repo, unpack the kit, rename the package to logsum, fill in the pre-flight answers, commit, run /init.
+1. Ideas first, in docs/ideas.txt: "daily syslog summary, errors by service?, top messages, maybe charts, maybe email it, runs on the jump host." Create the repo and commit them.
 
-2. /program_design logsum. INTENDED USERS turns into "the on-call engineer on a RHEL 9 jump host, no internet." That one sentence rules out any dependency not already in the wheelhouse. MVP comes down to "count errors by service, list the top ten messages." Charts and email go to OUT of scope.
+2. /program_design logsum. Claude points out that charts and email pull against "runs on the jump host." INTENDED USERS turns into "the on-call engineer on a RHEL 9 jump host, no internet." That one sentence rules out any dependency not already in the wheelhouse. MVP comes down to "count errors by service, list the top ten messages." Charts and email go to OUT of scope.
 
 3. Before finishing TECHNOLOGY CHOICES, a detour: /hme journeyman journalctl json output. That shows journalctl can emit JSON, which changes INVOCATION from "point at /var/log/messages" to "pipe journalctl -o json into logsum." Back to program_design to update the file.
 
-4. /bootstrap. One test imports the entry point, one stub makes it pass. Green.
+4. /init, then /bootstrap. Bootstrap asks where things go; the answer is test/unit/ and a logsum/ package. One test imports the entry point, one stub makes it pass. Green.
 
 5. /requirements count errors by service. Phase 2 turns up a failure mode nobody wrote down: a log line with no service field. That becomes a test. Phase 4 sets a Planguage Must for run time on a full day's log.
 
@@ -260,7 +261,7 @@ Not right now. The loop from empty directory to finished feature is covered, and
 
 Two candidates were considered and set aside on 2026-11-30:
 
-- A scaffold skill. The kit's _KIT_README.txt is a handful of steps and step 2 covers them. A skill would save a few minutes once per project.
+- A scaffold skill. Set aside for now; the scaffolder in ../scaffolder is the place for that work if it comes back.
 
 - A close-out skill to run after code_review. The commit at the end of step 7 already does this job.
 

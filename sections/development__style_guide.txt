@@ -301,7 +301,7 @@ Standard documentation files:
 - docs/ARCHITECTURE.txt              system design with Planguage NFRs
 - docs/ENGINEERING_GUIDE.txt         onboarding and re-entry guide for any engineer
 - docs/COMPLIANCE.txt                compliance control mapping table
-- docs/PRE_FLIGHT_QUESTIONNAIRE.txt  filled in at every project start
+- docs/PRE_FLIGHT_QUESTIONNAIRE.txt  project-start questions; /program_design on Linux, the form on Windows
 - CHANGELOG.txt                      at the project root, plain text
 
 The docs/ENGINEERING_GUIDE.txt is the primary onboarding document. Its purpose is to get ANYONE up to speed, including the original author returning after months away. It answers: where do I start reading, what is unusual and why, and where are the dragons.
@@ -398,7 +398,7 @@ Quality gates are currently run manually via python tasks.py check. Building tow
 
 PROJECT INITIATION
 
-Fill out docs/PRE_FLIGHT_QUESTIONNAIRE.txt at the start of every new project. It captures: target Python version, deployment target (CLI, Azure Functions, or other), security sensitivity level, expected lifecycle, and who besides the author will run the code.
+The questions in docs/PRE_FLIGHT_QUESTIONNAIRE.txt get answered at every project start, through /program_design on Linux or the questionnaire itself on Windows. They capture: target Python version, deployment target (CLI, Azure Functions, or other), security sensitivity level, expected lifecycle, and who besides the author will run the code.
 
 Use Agile user stories alongside systems engineering documentation. Planguage NFRs, ADRs, and architecture docs are complementary to user stories, not competing with them.
 

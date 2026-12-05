@@ -44,7 +44,7 @@ SECTION 4: DOCUMENTATION
 
 14. Use .txt for ALL documentation files. QUESTION ASKED: Is the .txt extension a deliberate choice or just legacy habit? ANSWER: It is deliberate. Documents are printed to paper for reading, and Markdown files do not print well. Plain text renders consistently in LibreOffice and other word processors. This applies to README.txt, ARCHITECTURE.txt, CHANGELOG.txt, ADRs, and all other documentation.
 
-15. Standard documentation files are: docs/README.txt (user-facing), docs/ARCHITECTURE.txt (system design with Planguage NFRs), docs/ENGINEERING_GUIDE.txt (onboarding and re-entry guide for any engineer including the original author), docs/COMPLIANCE.txt (compliance control mapping table), docs/PRE_FLIGHT_QUESTIONNAIRE.txt (filled in at every project start), and CHANGELOG.txt at the project root.
+15. Standard documentation files are: docs/README.txt (user-facing), docs/ARCHITECTURE.txt (system design with Planguage NFRs), docs/ENGINEERING_GUIDE.txt (onboarding and re-entry guide for any engineer including the original author), docs/COMPLIANCE.txt (compliance control mapping table), docs/PRE_FLIGHT_QUESTIONNAIRE.txt (project-start questions, answered through /program_design on Linux or the questionnaire on Windows), and CHANGELOG.txt at the project root.
 
 16. The docs/ENGINEERING_GUIDE.txt is the primary onboarding document. QUESTION ASKED: Would a "Reading Guide" template - a short doc telling a returning developer where to start, what to read in order, and why the unusual things are the way they are - be useful? ANSWER: Yes, and it should be named docs/ENGINEERING_GUIDE.txt. Its purpose is to get ANYONE up to speed, including the original author returning after months away. It answers: where do I start reading, what is unusual and why, and where are the dragons.
 
@@ -121,7 +121,7 @@ SECTION 10: CI/CD
 
 SECTION 11: PROJECT INITIATION AND CONTEXT
 
-43. Fill out docs/PRE_FLIGHT_QUESTIONNAIRE.txt at the start of every new project. It captures: target Python version, deployment target (CLI, Azure Functions, or other), security sensitivity level, expected lifecycle, and who besides the author will run the code.
+43. The questions in docs/PRE_FLIGHT_QUESTIONNAIRE.txt get answered at every project start, through /program_design on Linux or the questionnaire itself on Windows. They capture: target Python version, deployment target (CLI, Azure Functions, or other), security sensitivity level, expected lifecycle, and who besides the author will run the code.
 
 44. Use Agile user stories alongside systems engineering documentation. Planguage NFRs, ADRs, and architecture docs are complementary to user stories, not competing with them.
 
